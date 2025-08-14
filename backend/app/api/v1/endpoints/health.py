@@ -1,10 +1,9 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 from typing import Dict, Any
 import logging
 
 from app.core.database import get_db
-from app.main import app
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -21,7 +20,7 @@ async def health_check() -> Dict[str, Any]:
     }
 
 @router.get("/detailed")
-async def detailed_health_check(db: Session = Depends(get_db)) -> Dict[str, Any]:
+async def detailed_health_check(request: Request, db: Session = Depends(get_db)) -> Dict[str, Any]:
     """
     Detailed health check including database and services
     """
@@ -42,7 +41,7 @@ async def detailed_health_check(db: Session = Depends(get_db)) -> Dict[str, Any]
     
     # Check ML service
     try:
-        ml_service = app.state.ml_service
+        ml_service = request.app.state.ml_service
         ml_healthy = await ml_service.health_check()
         health_status["components"]["ml_service"] = "healthy" if ml_healthy else "unhealthy"
         if not ml_healthy:
@@ -53,7 +52,7 @@ async def detailed_health_check(db: Session = Depends(get_db)) -> Dict[str, Any]
     
     # Check storage service
     try:
-        storage_service = app.state.storage_service
+        storage_service = request.app.state.storage_service
         storage_healthy = await storage_service.health_check()
         health_status["components"]["storage_service"] = "healthy" if storage_healthy else "unhealthy"
         if not storage_healthy:
